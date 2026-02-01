@@ -1,0 +1,53 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: tolku-postgres
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: tolku
+      POSTGRES_PASSWORD: tolku
+      POSTGRES_DB: tolku
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tolku"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - tolku-network
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: tolku-rabbitmq
+    ports:
+      - "5672:5672"    # AMQP порт
+      - "15672:15672"  # Web UI порт
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - tolku-network
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+    driver: local
+  rabbitmq_data:
+    driver: local
+
+networks:
+  tolku-network:
+    driver: bridge
